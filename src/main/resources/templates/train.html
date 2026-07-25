@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Клавиатурный тренажер - Тренировка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Шапка */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .language-indicator {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Основной блок */
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+        .word-display {
+            font-size: 4em;
+            letter-spacing: 10px;
+            font-family: 'Courier New', monospace;
+            padding: 40px;
+            border: 3px solid #ddd;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+            background-color: #f9f9f9;
+            word-break: break-all;
+            transition: all 0.3s;
+        }
+
+        .word-display.completed {
+            background-color: #e8f5e9;
+            border-color: #4CAF50;
+            color: #2e7d32;
+        }
+
+        .input-area {
+            font-size: 2em;
+            font-family: 'Courier New', monospace;
+            width: 100%;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+            border: 3px solid #ddd;
+            border-radius: 12px;
+            transition: all 0.3s;
+            background-color: white;
+        }
+
+        .input-area:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .error-input {
+            border-color: #f44336 !important;
+            background-color: #ffebee !important;
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Статистика */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .stat-box {
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-value.errors {
+            color: #f44336;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .reset-btn:hover {
+            transform: scale(1.02);
+            filter: brightness(1.05);
+        }
+
+        .completion-message {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.1em;
+            color: #4CAF50;
+            font-weight: normal;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <button class="back-btn" onclick="goHome()">На главную</button>
+        <div class="language-indicator">
+            <div class="language-indicator">
+                <span th:text="${languageName}"></span> /
+                <span th:text="${difficultyName}"></span>
+                <span style="font-size: 0.8em; margin-left: 8px;">(<span th:text="${wordsCount}"></span> слов)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-card">
+        <div class="word-display" id="currentWordDisplay">Загрузка...</div>
+        <input type="text" id="userInput" class="input-area" placeholder="Начинайте печатать" autofocus>
+
+        <div class="stats-panel">
+            <div class="stat-box">
+                <div class="stat-label">Слова</div>
+                <div class="stat-value"><span id="wordNumber">0</span> / <span id="totalWords">0</span></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Ошибки</div>
+                <div class="stat-value errors" id="errorCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Время</div>
+                <div class="stat-value" id="timeDisplay">0:00</div>
+            </div>
+        </div>
+
+        <button class="reset-btn" onclick="resetGame()">Начать заново</button>
+        <div id="completionMessage" class="completion-message"></div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const wordsList = /*[[${wordsList}]]*/ [];
+    const currentLanguage = /*[[${currentLanguage}]]*/ 'russian';
+    const currentDifficulty = /*[[${currentDifficulty}]]*/ 'all';
+    const difficultyName = /*[[${difficultyName}]]*/ 'Полный';
+    const wordsCount = /*[[${wordsCount}]]*/ 0;
+
+    let words = [...wordsList];
+    let currentWordIndex = 0;
+    let errorCount = 0;
+    let totalCharactersTyped = 0;
+    let currentTargetWord = "";
+    let isGameActive = false;
+    let sessionStartTime = null;
+    let timerInterval = null;
+
+    const wordDisplay = document.getElementById('currentWordDisplay');
+    const userInput = document.getElementById('userInput');
+    const errorSpan = document.getElementById('errorCount');
+    const wordNumberSpan = document.getElementById('wordNumber');
+    const totalWordsSpan = document.getElementById('totalWords');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const completionMessageDiv = document.getElementById('completionMessage');
+
+    function startTimer() {
+        stopTimer();
+        sessionStartTime = Date.now();
+        timerInterval = setInterval(updateTimeDisplay, 1000);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function updateTimeDisplay() {
+        if (!isGameActive || !sessionStartTime) {
+            timeDisplay.textContent = "0:00";
+            return;
+        }
+        const elapsedSeconds = Math.floor((Date.now() - sessionStartTime) / 1000);
+        const minutes = Math.floor(elapsedSeconds / 60);
+        const seconds = elapsedSeconds % 60;
+        timeDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function initGame() {
+        if (words.length === 0) {
+            wordDisplay.textContent = "Нет слов для тренировки";
+            userInput.disabled = true;
+            return;
+        }
+
+        currentWordIndex = 0;
+        errorCount = 0;
+        totalCharactersTyped = 0;
+        totalWordsSpan.textContent = words.length;
+
+        wordDisplay.classList.remove('completed');
+
+        updateDisplay();
+        isGameActive = true;
+        startTimer();
+        userInput.disabled = false;
+        userInput.value = '';
+        userInput.focus();
+        completionMessageDiv.innerHTML = '';
+    }
+
+    function updateDisplay() {
+        if (currentWordIndex < words.length) {
+            currentTargetWord = words[currentWordIndex];
+            wordDisplay.textContent = currentTargetWord;
+            wordNumberSpan.textContent = currentWordIndex + 1;
+            errorSpan.textContent = errorCount;
+        } else {
+            gameComplete();
+        }
+    }
+
+    function gameComplete() {
+        stopTimer();
+        isGameActive = false;
+        userInput.disabled = true;
+
+        wordDisplay.classList.add('completed');
+        wordDisplay.textContent = "Тренировка завершена";
+        completionMessageDiv.innerHTML = "Вы прошли все слова";
+
+        saveSessionStats();
+    }
+
+    function nextWord() {
+        if (!isGameActive) return;
+        currentWordIndex++;
+        if (currentWordIndex < words.length) {
+            userInput.value = '';
+            updateDisplay();
+        } else {
+            gameComplete();
+        }
+    }
+
+    function checkInput() {
+        if (!isGameActive) return;
+        if (currentWordIndex >= words.length) return;
+        if (!currentTargetWord) return;
+
+        let typedText = userInput.value;
+        let targetText = currentTargetWord;
+
+        if (typedText.length === 0) {
+            userInput.classList.remove('error-input');
+            return;
+        }
+
+        if (typedText.length > targetText.length) {
+            typedText = typedText.slice(0, targetText.length);
+            userInput.value = typedText;
+        }
+
+        let lastTypedChar = typedText[typedText.length - 1];
+        let expectedChar = targetText[typedText.length - 1];
+
+        if (lastTypedChar !== expectedChar) {
+            userInput.classList.add('error-input');
+
+            errorCount++;
+            totalCharactersTyped++;
+            errorSpan.textContent = errorCount;
+
+            userInput.value = typedText.slice(0, -1);
+
+            userInput.style.animation = 'shake 0.3s ease-in-out';
+            setTimeout(() => {
+                userInput.style.animation = '';
+            }, 300);
+
+            return;
+        }
+
+        userInput.classList.remove('error-input');
+
+        if (typedText.length === targetText.length && typedText === targetText) {
+            totalCharactersTyped += targetText.length;
+            userInput.disabled = true;
+            setTimeout(() => {
+                userInput.disabled = false;
+                nextWord();
+                userInput.focus();
+            }, 300);
+        }
+    }
+
+    async function saveSessionStats() {
+        if (!sessionStartTime) return;
+
+        const timeSeconds = Math.floor((Date.now() - sessionStartTime) / 1000);
+
+        const statsData = {
+            language: currentLanguage,
+            difficulty: currentDifficulty,  // ДОБАВЛЕНО
+            wordsCount: currentWordIndex,
+            errorsCount: errorCount,
+            totalCharacters: totalCharactersTyped,
+            timeSeconds: timeSeconds
+        };
+
+        try {
+            const response = await fetch('/api/save-stats', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(statsData)
+            });
+
+            const result = await response.json();
+            console.log('Статистика сохранена:', result);
+
+        } catch (error) {
+            console.error('Ошибка сохранения статистики:', error);
+        }
+    }
+
+    async function resetGame() {
+        if (isGameActive && sessionStartTime && (totalCharactersTyped > 0 || currentWordIndex > 0)) {
+            await saveSessionStats();
+        }
+
+        stopTimer();
+        isGameActive = false;
+        currentWordIndex = 0;
+        errorCount = 0;
+        totalCharactersTyped = 0;
+        userInput.disabled = false;
+        userInput.value = '';
+        completionMessageDiv.innerHTML = '';
+        userInput.classList.remove('error-input');
+        wordDisplay.classList.remove('completed');
+
+        initGame();
+    }
+
+    function goHome() {
+        window.location.href = '/';
+    }
+
+    userInput.addEventListener('input', checkInput);
+    userInput.addEventListener('keydown', function(event) {
+        if (event.key === 'Backspace') {
+            userInput.classList.remove('error-input');
+        }
+    });
+
+    // Запуск
+    initGame();
+</script>
+</body>
+</html>

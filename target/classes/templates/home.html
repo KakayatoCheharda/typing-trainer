@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Клавиатурный тренажер - Главная</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .hero h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .hero p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        .language-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .lang-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .lang-btn.russian {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .lang-btn.english {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .lang-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.05);
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .diff-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.9em;
+            border: 2px solid #ddd;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            min-width: 70px;
+        }
+
+        .diff-btn:hover {
+            border-color: #667eea;
+            background: #f0f0ff;
+        }
+
+        .diff-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .history-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+
+        .history-item:hover {
+            background: #e9ecef;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .history-date {
+            color: #667eea;
+        }
+
+        .history-stats {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            color: #666;
+            flex-wrap: wrap;
+        }
+
+        .accuracy-high {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+
+        .accuracy-low {
+            color: #ff9800;
+            font-weight: bold;
+        }
+
+        .start-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.02);
+            filter: brightness(1.05);
+        }
+
+        .start-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .best-results {
+            margin-top: 20px;
+        }
+
+        .best-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .best-label {
+            color: #666;
+        }
+
+        .best-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .words-count {
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            color: #2e7d32;
+            font-size: 0.9em;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .selected-info {
+            text-align: center;
+            margin: 15px 0;
+            padding: 10px;
+            background: #f0f0ff;
+            border-radius: 8px;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <h1>Клавиатурный тренажер</h1>
+        <p>Тренируй слепую печать, отслеживай прогресс и становись профессионалом</p>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <h2>Начать тренировку</h2>
+
+            <div style="margin-bottom: 15px; font-weight: bold; color: #666;">Язык</div>
+            <div class="language-buttons">
+                <button class="lang-btn russian" onclick="selectLanguage('russian')">Русский</button>
+                <button class="lang-btn english" onclick="selectLanguage('english')">English</button>
+            </div>
+
+            <div style="margin-bottom: 15px; font-weight: bold; color: #666;">Сложность</div>
+            <div class="difficulty-buttons">
+                <button class="diff-btn" onclick="selectDifficulty('easy')">Легкий</button>
+                <button class="diff-btn" onclick="selectDifficulty('medium')">Средний</button>
+                <button class="diff-btn" onclick="selectDifficulty('hard')">Сложный</button>
+                <button class="diff-btn" onclick="selectDifficulty('all')">Полный</button>
+            </div>
+
+            <div id="selectedInfo" class="selected-info">
+                Выберите язык и сложность
+            </div>
+
+            <div id="wordsCountInfo" class="words-count" style="display: none;"></div>
+
+            <button class="start-btn" onclick="startTraining()" id="startBtn" disabled>
+                Начать тренировку
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Общая статистика</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalSessions">0</div>
+                    <div class="stat-label">Тренировок</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalWordsTyped">0</div>
+                    <div class="stat-label">Слов напечатано</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="averageAccuracy">0%</div>
+                    <div class="stat-label">Средняя точность</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="bestAccuracy">0%</div>
+                    <div class="stat-label">Лучшая точность</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #eee;">
+                <div style="font-weight: bold; margin-bottom: 10px;">Статистика по языкам</div>
+                <div id="languageStats"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Лучшие результаты</h2>
+        <div id="bestResults" class="best-results">
+            <div class="empty-state">Загрузка...</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>История тренировок</h2>
+        <div class="history-filters">
+            <button class="filter-btn active" onclick="filterHistory('all')">Все</button>
+            <button class="filter-btn" onclick="filterHistory('russian')">Русский</button>
+            <button class="filter-btn" onclick="filterHistory('english')">English</button>
+        </div>
+        <div id="historyContainer" class="history-list">
+            <div class="empty-state">Загрузка истории...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let selectedLang = null;
+    let selectedDifficulty = 'all';
+    let allStats = [];
+    let currentFilter = 'all';
+
+    const wordsCount = {
+        russian: { easy: 10, medium: 23, hard: 22, all: 55 },
+        english: { easy: 15, medium: 28, hard: 27, all: 70 }
+    };
+
+    function selectLanguage(language) {
+        selectedLang = language;
+        updateSelectedInfo();
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.style.opacity = '0.7';
+        });
+        event.target.style.opacity = '1';
+    }
+
+    function selectDifficulty(difficulty) {
+        selectedDifficulty = difficulty;
+        updateSelectedInfo();
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+    }
+
+    function updateSelectedInfo() {
+        const infoDiv = document.getElementById('selectedInfo');
+        const wordsCountDiv = document.getElementById('wordsCountInfo');
+        const startBtn = document.getElementById('startBtn');
+
+        if (!selectedLang || !selectedDifficulty) {
+            infoDiv.innerHTML = 'Выберите язык и сложность';
+            wordsCountDiv.style.display = 'none';
+            startBtn.disabled = true;
+            return;
+        }
+
+        const langName = selectedLang === 'russian' ? 'Русский' : 'English';
+        let difficultyName = '';
+        switch(selectedDifficulty) {
+            case 'easy': difficultyName = 'Легкий'; break;
+            case 'medium': difficultyName = 'Средний'; break;
+            case 'hard': difficultyName = 'Сложный'; break;
+            case 'all': difficultyName = 'Полный'; break;
+        }
+
+        const count = wordsCount[selectedLang][selectedDifficulty];
+
+        infoDiv.innerHTML = `Выбран: ${langName} / ${difficultyName}`;
+        wordsCountDiv.innerHTML = `Количество слов в тренировке: ${count}`;
+        wordsCountDiv.style.display = 'block';
+        startBtn.disabled = false;
+    }
+
+    function startTraining() {
+        if (selectedLang && selectedDifficulty) {
+            window.location.href = `/train?language=${selectedLang}&difficulty=${selectedDifficulty}`;
+        }
+    }
+
+    function filterHistory(language) {
+        currentFilter = language;
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        displayHistory();
+    }
+
+    function displayHistory() {
+        const container = document.getElementById('historyContainer');
+
+        let filteredStats = allStats;
+        if (currentFilter !== 'all') {
+            filteredStats = allStats.filter(stat => stat.language === currentFilter);
+        }
+
+        if (filteredStats.length === 0) {
+            container.innerHTML = '<div class="empty-state">Нет тренировок для выбранного языка</div>';
+            return;
+        }
+
+        const recentStats = filteredStats.slice(-15).reverse();
+
+        let html = '';
+        recentStats.forEach(stat => {
+            const date = new Date(stat.createdAt);
+            const formattedDate = date.toLocaleString('ru-RU');
+            const minutes = Math.floor(stat.timeSeconds / 60);
+            const seconds = stat.timeSeconds % 60;
+            const accuracyClass = stat.accuracy >= 80 ? 'accuracy-high' : 'accuracy-low';
+            const langName = stat.language === 'russian' ? 'Русский' : 'English';
+            const speed = stat.timeSeconds > 0
+                ? Math.round((stat.totalCharacters / stat.timeSeconds) * 60)
+                : 0;
+
+            let difficultyName = '';
+            switch(stat.difficulty) {
+                case 'easy': difficultyName = 'Легкий'; break;
+                case 'medium': difficultyName = 'Средний'; break;
+                case 'hard': difficultyName = 'Сложный'; break;
+                case 'all': difficultyName = 'Полный'; break;
+                default: difficultyName = stat.difficulty || 'Полный';
+            }
+
+            html += `
+            <div class="history-item">
+                <div class="history-header">
+                    <span class="history-date">${langName} • ${difficultyName} • ${formattedDate}</span>
+                    <span class="${accuracyClass}">${stat.accuracy.toFixed(1)}%</span>
+                </div>
+                <div class="history-stats">
+                    <span>Слов: ${stat.wordsCount}</span>
+                    <span>Ошибок: ${stat.errorsCount}</span>
+                    <span>Время: ${minutes}м ${seconds}с</span>
+                    <span>Скорость: ${speed} зн/мин</span>
+                </div>
+            </div>
+        `;
+        });
+
+        container.innerHTML = html;
+    }
+
+    function updateOverallStats() {
+        if (allStats.length === 0) {
+            document.getElementById('totalSessions').textContent = '0';
+            document.getElementById('totalWordsTyped').textContent = '0';
+            document.getElementById('averageAccuracy').textContent = '0%';
+            document.getElementById('bestAccuracy').textContent = '0%';
+            document.getElementById('languageStats').innerHTML = '<div class="empty-state">Нет данных</div>';
+            return;
+        }
+
+        const totalSessions = allStats.length;
+        const totalWords = allStats.reduce((sum, stat) => sum + stat.wordsCount, 0);
+        const avgAccuracy = allStats.reduce((sum, stat) => sum + stat.accuracy, 0) / totalSessions;
+        const bestAccuracy = Math.max(...allStats.map(stat => stat.accuracy));
+
+        document.getElementById('totalSessions').textContent = totalSessions;
+        document.getElementById('totalWordsTyped').textContent = totalWords;
+        document.getElementById('averageAccuracy').textContent = avgAccuracy.toFixed(1) + '%';
+        document.getElementById('bestAccuracy').textContent = bestAccuracy.toFixed(1) + '%';
+
+        const russianStats = allStats.filter(stat => stat.language === 'russian');
+        const englishStats = allStats.filter(stat => stat.language === 'english');
+
+        let langStatsHtml = '';
+
+        if (russianStats.length > 0) {
+            const russianAvgAccuracy = russianStats.reduce((sum, stat) => sum + stat.accuracy, 0) / russianStats.length;
+            const russianTotalWords = russianStats.reduce((sum, stat) => sum + stat.wordsCount, 0);
+            langStatsHtml += `
+                    <div style="margin-bottom: 10px;">
+                        <strong>Русский:</strong><br>
+                        Тренировок: ${russianStats.length} | Слов: ${russianTotalWords} | Точность: ${russianAvgAccuracy.toFixed(1)}%
+                    </div>
+                `;
+        }
+
+        if (englishStats.length > 0) {
+            const englishAvgAccuracy = englishStats.reduce((sum, stat) => sum + stat.accuracy, 0) / englishStats.length;
+            const englishTotalWords = englishStats.reduce((sum, stat) => sum + stat.wordsCount, 0);
+            langStatsHtml += `
+                    <div>
+                        <strong>English:</strong><br>
+                        Тренировок: ${englishStats.length} | Слов: ${englishTotalWords} | Точность: ${englishAvgAccuracy.toFixed(1)}%
+                    </div>
+                `;
+        }
+
+        if (langStatsHtml === '') {
+            langStatsHtml = '<div class="empty-state">Нет данных</div>';
+        }
+
+        document.getElementById('languageStats').innerHTML = langStatsHtml;
+    }
+
+    function updateBestResults() {
+        const container = document.getElementById('bestResults');
+
+        if (allStats.length === 0) {
+            container.innerHTML = '<div class="empty-state">Нет данных</div>';
+            return;
+        }
+
+        const bestAccuracy = allStats.reduce((best, stat) => stat.accuracy > best.accuracy ? stat : best, allStats[0]);
+        const fastestSession = allStats.reduce((fastest, stat) => {
+            const speed = stat.timeSeconds > 0 ? (stat.totalCharacters / stat.timeSeconds) * 60 : 0;
+            const fastestSpeed = fastest.timeSeconds > 0 ? (fastest.totalCharacters / fastest.timeSeconds) * 60 : 0;
+            return speed > fastestSpeed ? stat : fastest;
+        }, allStats[0]);
+        const mostWords = allStats.reduce((most, stat) => stat.wordsCount > most.wordsCount ? stat : most, allStats[0]);
+
+        const formatDate = (dateStr) => {
+            return new Date(dateStr).toLocaleDateString('ru-RU');
+        };
+
+        container.innerHTML = `
+                <div class="best-item">
+                    <span class="best-label">Лучшая точность:</span>
+                    <span class="best-value">${bestAccuracy.accuracy.toFixed(1)}%</span>
+                    <span style="color: #666; font-size: 0.9em;">(${formatDate(bestAccuracy.createdAt)} - ${bestAccuracy.language === 'russian' ? 'Русский' : 'English'})</span>
+                </div>
+                <div class="best-item">
+                    <span class="best-label">Максимальная скорость:</span>
+                    <span class="best-value">${fastestSession.timeSeconds > 0 ? Math.round((fastestSession.totalCharacters / fastestSession.timeSeconds) * 60) : 0} зн/мин</span>
+                    <span style="color: #666; font-size: 0.9em;">(${formatDate(fastestSession.createdAt)} - ${fastestSession.language === 'russian' ? 'Русский' : 'English'})</span>
+                </div>
+                <div class="best-item">
+                    <span class="best-label">Больше всего слов:</span>
+                    <span class="best-value">${mostWords.wordsCount} слов</span>
+                    <span style="color: #666; font-size: 0.9em;">(${formatDate(mostWords.createdAt)} - ${mostWords.language === 'russian' ? 'Русский' : 'English'})</span>
+                </div>
+            `;
+    }
+
+    async function loadAllStats() {
+        try {
+            const response = await fetch('/api/stats');
+            const data = await response.json();
+            allStats = data.stats || [];
+
+            updateOverallStats();
+            updateBestResults();
+            displayHistory();
+
+        } catch (error) {
+            console.error('Ошибка загрузки статистики:', error);
+        }
+    }
+
+    document.querySelector('.diff-btn[onclick="selectDifficulty(\'all\')"]').classList.add('active');
+
+    loadAllStats();
+    setInterval(loadAllStats, 10000);
+</script>
+</body>
+</html>
